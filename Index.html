@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de presupuesto | Ingresos y gastos</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: linear-gradient(145deg, #f0f4fa 0%, #d9e2ec 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+        }
+
+        .app-container {
+            max-width: 1100px;
+            width: 100%;
+            background: rgba(255,255,255,0.75);
+            backdrop-filter: blur(10px);
+            border-radius: 2.5rem;
+            padding: 2rem 2rem 1.8rem;
+            box-shadow: 0 25px 40px -12px rgba(0,20,40,0.35), inset 0 1px 3px rgba(255,255,255,0.8);
+            border: 1px solid rgba(255,255,255,0.5);
+        }
+
+        h1 {
+            font-size: 2.1rem;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+            color: #1f3a5f;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1.8rem;
+            border-bottom: 2px solid rgba(31,58,95,0.1);
+            padding-bottom: 1rem;
+        }
+
+        h1 span {
+            background: #1f3a5f;
+            color: #eef4ff;
+            font-size: 1.2rem;
+            padding: 0.2rem 1rem;
+            border-radius: 50px;
+            font-weight: 400;
+            letter-spacing: 0.3px;
+        }
+
+        .balance-panel {
+            background: #1e3a5f;
+            background-image: radial-gradient(circle at 20% 30%, #2b4d74, #0f2a44);
+            border-radius: 2rem;
+            padding: 1.6rem 2rem;
+            margin-bottom: 2rem;
+            color: white;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 12px 20px -8px rgba(0,20,40,0.4), inset 0 1px 4px rgba(255,255,255,0.2);
+        }
+
+        .balance-label {
+            font-size: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            opacity: 0.8;
+            font-weight: 300;
+        }
+
+        .balance-amount {
+            font-size: 3rem;
+            font-weight: 700;
+            letter-spacing: -1px;
+            line-height: 1.2;
+            color: #ffffff;
+            text-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .balance-amount small {
+            font-size: 1.2rem;
+            font-weight: 400;
+            opacity: 0.8;
+            margin-left: 0.3rem;
+        }
+
+        .resumen-totales {
+            display: flex;
+            gap: 2rem;
+            background: rgba(255,255,255,0.12);
+            padding: 0.8rem 1.6rem;
+            border-radius: 3rem;
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .resumen-totales div {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+        }
+
+        .resumen-totales span:first-child {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            opacity: 0.7;
+        }
+
+        .resumen-totales .monto {
+            font-size: 1.4rem;
+            font-weight: 600;
+        }
+
+        .ingreso-total {
+            color: #b3e4b3;
+        }
+
+        .gasto-total {
+            color: #fbbfbf;
+        }
+
+        .grid-2col {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr;
+            gap: 1.8rem;
+            margin-bottom: 1.8rem;
+        }
+
+        @media (max-width: 750px) {
+            .grid-2col {
+                grid-template-columns: 1fr;
+            }
+            .balance-panel {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 1rem;
+            }
+            .resumen-totales {
+                width: 100%;
+                justify-content: space-between;
+            }
+        }
+
+        .card {
+            background: rgba(255,255,255,0.7);
+            backdrop-filter: blur(8px);
+            border-radius: 1.8rem;
+            padding: 1.6rem 1.8rem;
+            box-shadow: 0 10px 18px -10px rgba(0,0,0,0.15), inset 0 1px 1px rgba(255,255,255,0.8);
+            border: 1px solid rgba(255,255,255,0.9);
+        }
+
+        .card h2 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #1f3a5f;
+            margin-bottom: 1.4rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.2rem;
+        }
+
+        label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: #2c3e50;
+            margin-bottom: 0.3rem;
+            letter-spacing: 0.3px;
+        }
+
+        input {
+            width: 100%;
+            padding: 0.8rem 1rem;
+            border-radius: 1rem;
+            border: 1.5px solid #d0ddee;
+            background: white;
+            font-size: 0.95rem;
+            transition: 0.2s;
+            outline: none;
+            color: #1a2b3e;
+            font-weight: 500;
+        }
+
+        input:focus {
+            border-color: #1f3a5f;
+            box-shadow: 0 0 0 3px rgba(31,58,95,0.15);
+        }
+
+        .radio-group {
+            display: flex;
+            gap: 1.5rem;
+            margin: 0.5rem 0 1.2rem;
+        }
+
+        .radio-group label {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-weight: 500;
+            font-size: 0.95rem;
+            color: #1a2b3e;
+            cursor: pointer;
+            background: rgba(255,255,255,0.7);
+            padding: 0.4rem 1rem;
+            border-radius: 2rem;
+            border: 1px solid #cddbe9;
+            transition: 0.1s;
+        }
+
+        .radio-group input[type="radio"] {
+            accent-color: #1f3a5f;
+            width: 16px;
+            height: 16px;
+            margin: 0;
+        }
+
+        .btn {
+            border: none;
+            border-radius: 2rem;
+            padding: 0.9rem 1.5rem;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            background: white;
+            box-shadow: 0 5px 12px -5px rgba(0,0,0,0.1);
+        }
+
+        .btn-primary {
+            background: #1f3a5f;
+            color: white;
+            width: 100%;
+            box-shadow: 0 8px 16px -6px #1f3a5f80;
+        }
+
+        .btn-primary:hover {
+            background: #112b44;
+            transform: scale(1.01);
+        }
+
+        .btn-secondary {
+            background: #eef3f9;
+            color: #1f3a5f;
+            border: 1px solid #cddbe9;
+            padding: 0.7rem 1.2rem;
+            font-size: 0.85rem;
+        }
+
+        .btn-secondary:hover {
+            background: #dce6f2;
+        }
+
+        .btn-danger {
+            background: #ffeaea;
+            color: #b33f3f;
+            border: 1px solid #f3c9c9;
+            padding: 0.7rem 1.2rem;
+            font-size: 0.85rem;
+        }
+
+        .btn-danger:hover {
+            background: #ffd9d9;
+        }
+
+        .historial-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .historial-header h2 {
+            margin-bottom: 0;
+        }
+
+        .lista-movimientos {
+            max-height: 310px;
+            overflow-y: auto;
+            padding-right: 0.3rem;
+        }
+
+        .lista-movimientos::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .lista-movimientos::-webkit-scrollbar-track {
+            background: #e2eaf3;
+            border-radius: 20px;
+        }
+
+        .lista-movimientos::-webkit-scrollbar-thumb {
+            background: #a0b8d0;
+            border-radius: 20px;
+        }
+
+        .movimiento-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.9rem 1rem;
+            margin-bottom: 0.6rem;
+            background: white;
+            border-radius: 1.2rem;
+            box-shadow: 0 4px 10px -6px rgba(0,0,0,0.1);
+            border-left: 6px solid transparent;
+            transition: 0.1s;
+        }
+
+        .movimiento-item.ingreso {
+            border-left-color: #2e7d5e;
+            background: #f7fffb;
+        }
+
+        .movimiento-item.gasto {
+            border-left-color: #c25b5b;
+            background: #fffafa;
+        }
+
+        .movimiento-info {
+            display: flex;
+            flex-direction: column;
+            gap: 0.2rem;
+            flex: 1;
+        }
+
+        .movimiento-desc {
+            font-weight: 600;
+            color: #1c2e40;
+            font-size: 0.95rem;
+            word-break: break-word;
+        }
+
+        .movimiento-fecha {
+            font-size: 0.7rem;
+            color: #6e7e8f;
+            letter-spacing: 0.2px;
+        }
+
+        .movimiento-monto {
+            font-weight: 700;
+            font-size: 1.1rem;
+            white-space: nowrap;
+            margin-left: 0.8rem;
+        }
+
+        .monto-ingreso {
+            color: #1d6b4b;
+        }
+
+        .monto-gasto {
+            color: #b33f3f;
+        }
+
+        .movimiento-accion {
+            margin-left: 0.8rem;
+            display: flex;
+            gap: 0.3rem;
+        }
+
+        .btn-eliminar {
+            background: transparent;
+            border: none;
+            font-size: 1.2rem;
+            cursor: pointer;
+            color: #9aaec2;
+            padding: 0.2rem 0.4rem;
+            border-radius: 30px;
+            transition: 0.1s;
+            line-height: 1;
+            font-weight: 400;
+        }
+
+        .btn-eliminar:hover {
+            color: #c22e2e;
+            background: #fee2e2;
+        }
+
+        .sin-movimientos {
+            text-align: center;
+            padding: 2rem 1rem;
+            color: #8c9db0;
+            font-size: 0.95rem;
+            background: #f5f9ff;
+            border-radius: 1.5rem;
+            border: 1px dashed #b8cde0;
+        }
+
+        .acciones-historial {
+            display: flex;
+            gap: 0.6rem;
+            margin-top: 1.2rem;
+            justify-content: flex-end;
+        }
+
+        .feedback {
+            font-size: 0.8rem;
+            color: #2b4d74;
+            margin-top: 0.5rem;
+            min-height: 1.2rem;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <h1>
+        💰 Presupuesto
+        <span>localStorage</span>
+    </h1>
+
+    <!-- Panel de saldo y totales -->
+    <div class="balance-panel">
+        <div>
+            <div class="balance-label">Saldo disponible</div>
+            <div class="balance-amount" id="saldoDisplay">$0.00</div>
+        </div>
+        <div class="resumen-totales">
+            <div>
+                <span>Ingresos</span>
+                <span class="monto ingreso-total" id="totalIngresosDisplay">$0.00</span>
+            </div>
+            <div>
+                <span>Gastos</span>
+                <span class="monto gasto-total" id="totalGastosDisplay">$0.00</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Formulario y lista de movimientos -->
+    <div class="grid-2col">
+        <!-- Columna izquierda: Nuevo movimiento -->
+        <div class="card">
+            <h2>➕ Nuevo movimiento</h2>
+            <form id="formMovimiento">
+                <div class="form-group">
+                    <label for="descripcion">Descripción</label>
+                    <input type="text" id="descripcion" placeholder="Ej. Sueldo, comida, transporte..." required maxlength="60">
+                </div>
+                <div class="form-group">
+                    <label for="monto">Monto ($)</label>
+                    <input type="number" id="monto" step="0.01" min="0.01" placeholder="0.00" required>
+                </div>
+                <div class="form-group">
+                    <label>Tipo de movimiento</label>
+                    <div class="radio-group">
+                        <label>
+                            <input type="radio" name="tipo" value="ingreso" checked> Ingreso
+                        </label>
+                        <label>
+                            <input type="radio" name="tipo" value="gasto"> Gasto
+                        </label>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary">Registrar movimiento</button>
+                <div id="formFeedback" class="feedback"></div>
+            </form>
+        </div>
+
+        <!-- Columna derecha: Historial -->
+        <div class="card">
+            <div class="historial-header">
+                <h2>📋 Historial</h2>
+                <div>
+                    <button class="btn btn-danger" id="btnLimpiarHistorial" title="Eliminar todo el historial">🗑️ Limpiar todo</button>
+                </div>
+            </div>
+            <div class="lista-movimientos" id="listaMovimientos">
+                <!-- Los movimientos se inyectan vía JS -->
+                <div class="sin-movimientos">Aún no hay movimientos</div>
+            </div>
+            <div class="acciones-historial">
+                <button class="btn btn-secondary" id="btnResetearDatos">🔄 Resetear todo</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function(){
+        // ---------- Claves de localStorage ----------
+        const STORAGE_KEY = 'presupuesto_simulador_movimientos_v1';
+
+        // ---------- Estado ----------
+        let movimientos = [];          // Array de objetos: { id, descripcion, monto, tipo, fecha }
+        let nextId = 1;
+
+        // ---------- Elementos del DOM ----------
+        const form = document.getElementById('formMovimiento');
+        const descripcionInput = document.getElementById('descripcion');
+        const montoInput = document.getElementById('monto');
+        const tipoRadios = document.getElementsByName('tipo');
+        const listaMovimientosDiv = document.getElementById('listaMovimientos');
+        const saldoDisplay = document.getElementById('saldoDisplay');
+        const totalIngresosDisplay = document.getElementById('totalIngresosDisplay');
+        const totalGastosDisplay = document.getElementById('totalGastosDisplay');
+        const formFeedback = document.getElementById('formFeedback');
+        const btnLimpiarHistorial = document.getElementById('btnLimpiarHistorial');
+        const btnResetearDatos = document.getElementById('btnResetearDatos');
+
+        // ---------- Funciones de utilidad ----------
+        function formatearMoneda(valor) {
+            return new Intl.NumberFormat('es-ES', {
+                style: 'currency',
+                currency: 'USD',
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            }).format(valor);
+        }
+
+        // Genera un ID único (timestamp + random)
+        function generarId() {
+            return Date.now() + '-' + Math.random().toString(36).substr(2, 9);
+        }
+
+        // Formatea fecha legible
+        function formatearFecha(isoString) {
+            try {
+                const fecha = new Date(isoString);
+                return fecha.toLocaleString('es-ES', {
+                    day: '2-digit',
+                    month: 'short',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+            } catch (e) {
+                return 'Fecha inválida';
+            }
+        }
+
+        // ---------- Persistencia en localStorage ----------
+        function guardarEnLocalStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(movimientos));
+            } catch (e) {
+                console.warn('No se pudo guardar en localStorage', e);
+                formFeedback.textContent = '⚠️ Error al guardar en el almacenamiento local.';
+            }
+        }
+
+        function cargarDesdeLocalStorage() {
+            try {
+                const data = localStorage.getItem(STORAGE_KEY);
+                if (data) {
+                    const parsed = JSON.parse(data);
+                    if (Array.isArray(parsed)) {
+                        // Validación ligera de estructura
+                        movimientos = parsed.filter(m => m && typeof m.descripcion === 'string' && typeof m.monto === 'number' && (m.tipo === 'ingreso' || m.tipo === 'gasto'));
+                        // Asegurar IDs existentes
+                        movimientos.forEach(m => { if (!m.id) m.id = generarId(); });
+                    } else {
+                        movimientos = [];
+                    }
+                } else {
+                    movimientos = [];
+                }
+            } catch (e) {
+                console.warn('Error al cargar desde localStorage', e);
+                movimientos = [];
+            }
+        }
+
+        // ---------- Cálculos ----------
+        function calcularTotales() {
+            let ingresos = 0, gastos = 0;
+            movimientos.forEach(m => {
+                if (m.tipo === 'ingreso') ingresos += m.monto;
+                else if (m.tipo === 'gasto') gastos += m.monto;
+            });
+            const saldo = ingresos - gastos;
+            return { ingresos, gastos, saldo };
+        }
+
+        // ---------- Renderizado principal ----------
+        function renderizarTodo() {
+            renderizarSaldos();
+            renderizarHistorial();
+        }
+
+        function renderizarSaldos() {
+            const { ingresos, gastos, saldo } = calcularTotales();
+
+            saldoDisplay.textContent = formatearMoneda(saldo);
+            totalIngresosDisplay.textContent = formatearMoneda(ingresos);
+            totalGastosDisplay.textContent = formatearMoneda(gastos);
+
+            // Estilo condicional para saldo negativo
+            if (saldo < 0) {
+                saldoDisplay.style.color = '#ffb3b3';
+            } else {
+                saldoDisplay.style.color = '#ffffff';
+            }
+        }
+
+        function renderizarHistorial() {
+            if (movimientos.length === 0) {
+                listaMovimientosDiv.innerHTML = '<div class="sin-movimientos">Aún no hay movimientos. ¡Registra tu primer ingreso o gasto!</div>';
+                return;
+            }
+
+            // Ordenar: más recientes primero
+            const movimientosOrdenados = [...movimientos].sort((a, b) => {
+                const fechaA = a.fecha ? new Date(a.fecha).getTime() : 0;
+                const fechaB = b.fecha ? new Date(b.fecha).getTime() : 0;
+                return fechaB - fechaA; // descendente
+            });
+
+            let html = '';
+            movimientosOrdenados.forEach(mov => {
+                const esIngreso = mov.tipo === 'ingreso';
+                const claseItem = esIngreso ? 'ingreso' : 'gasto';
+                const signo = esIngreso ? '+' : '-';
+                const claseMonto = esIngreso ? 'monto-ingreso' : 'monto-gasto';
+
+                html += `
+                    <div class="movimiento-item ${claseItem}" data-id="${mov.id}">
+                        <div class="movimiento-info">
+                            <span class="movimiento-desc">${escapeHTML(mov.descripcion)}</span>
+                            <span class="movimiento-fecha">${mov.fecha ? formatearFecha(mov.fecha) : 'Sin fecha'}</span>
+                        </div>
+                        <div class="movimiento-monto ${claseMonto}">${signo} ${formatearMoneda(mov.monto)}</div>
+                        <div class="movimiento-accion">
+                            <button class="btn-eliminar" data-id="${mov.id}" title="Eliminar movimiento">✕</button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            listaMovimientosDiv.innerHTML = html;
+
+            // Asignar eventos a los botones de eliminar
+            document.querySelectorAll('.btn-eliminar').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const id = btn.getAttribute('data-id');
+                    eliminarMovimientoPorId(id);
+                });
+            });
+        }
+
+        // Función para escapar HTML y evitar inyección
+        function escapeHTML(str) {
+            if (!str) return '';
+            return str.replace(/[&<>"]/g, function(m) {
+                if (m === '&') return '&amp;';
+                if (m === '<') return '&lt;';
+                if (m === '>') return '&gt;';
+                if (m === '"') return '&quot;';
+                return m;
+            });
+        }
+
+        // ---------- Operaciones con movimientos ----------
+        function agregarMovimiento(descripcion, monto, tipo) {
+            const nuevoMovimiento = {
+                id: generarId(),
+                descripcion: descripcion.trim(),
+                monto: parseFloat(monto),
+                tipo: tipo,
+                fecha: new Date().toISOString()
+            };
+
+            movimientos.push(nuevoMovimiento);
+            guardarEnLocalStorage();
+            renderizarTodo();
+            formFeedback.textContent = `✅ Movimiento registrado: ${tipo === 'ingreso' ? 'Ingreso' : 'Gasto'} de ${formatearMoneda(nuevoMovimiento.monto)}`;
+            // Limpiar feedback después de 3 segundos
+            setTimeout(() => { formFeedback.textContent = ''; }, 3000);
+        }
+
+        function eliminarMovimientoPorId(id) {
+            const index = movimientos.findIndex(m => m.id === id);
+            if (index !== -1) {
+                movimientos.splice(index, 1);
+                guardarEnLocalStorage();
+                renderizarTodo();
+                formFeedback.textContent = '🗑️ Movimiento eliminado';
+                setTimeout(() => { formFeedback.textContent = ''; }, 2000);
+            }
+        }
+
+        function limpiarHistorial() {
+            if (movimientos.length === 0) {
+                formFeedback.textContent = 'No hay movimientos para eliminar.';
+                setTimeout(() => { formFeedback.textContent = ''; }, 2000);
+                return;
+            }
+            if (confirm('¿Estás seguro de eliminar TODOS los movimientos del historial? El saldo se reiniciará.')) {
+                movimientos = [];
+                guardarEnLocalStorage();
+                renderizarTodo();
+                formFeedback.textContent = 'Historial borrado correctamente.';
+                setTimeout(() => { formFeedback.textContent = ''; }, 2500);
+            }
+        }
+
+        function resetearTodo() {
+            if (confirm('Esto borrará todo el historial y reiniciará el presupuesto. ¿Continuar?')) {
+                movimientos = [];
+                guardarEnLocalStorage();
+                renderizarTodo();
+                formFeedback.textContent = 'Datos reseteados. Presupuesto en cero.';
+                setTimeout(() => { formFeedback.textContent = ''; }, 2500);
+            }
+        }
+
+        // ---------- Validación del formulario ----------
+        function manejarSubmit(event) {
+            event.preventDefault();
+
+            const descripcion = descripcionInput.value.trim();
+            const montoRaw = montoInput.value.trim();
+            let tipo = 'ingreso';
+            for (const radio of tipoRadios) {
+                if (radio.checked) {
+                    tipo = radio.value;
+                    break;
+                }
+            }
+
+            // Validaciones
+            if (!descripcion) {
+                formFeedback.textContent = '⚠️ La descripción no puede estar vacía.';
+                return;
+            }
+            if (descripcion.length > 60) {
+                formFeedback.textContent = '⚠️ La descripción es demasiado larga (máx. 60 caracteres).';
+                return;
+            }
+
+            const monto = parseFloat(montoRaw);
+            if (isNaN(monto) || monto <= 0) {
+                formFeedback.textContent = '⚠️ Ingresa un monto válido mayor a 0.';
+                return;
+            }
+            if (monto > 1e12) {
+                formFeedback.textContent = '⚠️ El monto es demasiado grande.';
+                return;
+            }
+
+            // Agregar movimiento
+            agregarMovimiento(descripcion, monto, tipo);
+
+            // Resetear formulario
+            descripcionInput.value = '';
+            montoInput.value = '';
+            // Dejar 'ingreso' seleccionado por defecto
+            for (const radio of tipoRadios) {
+                if (radio.value === 'ingreso') radio.checked = true;
+            }
+            descripcionInput.focus();
+        }
+
+        // ---------- Inicialización ----------
+        function init() {
+            cargarDesdeLocalStorage();
+            renderizarTodo();
+
+            // Eventos
+            form.addEventListener('submit', manejarSubmit);
+            btnLimpiarHistorial.addEventListener('click', limpiarHistorial);
+            btnResetearDatos.addEventListener('click', resetearTodo);
+
+            // Enfocar descripción al cargar
+            descripcionInput.focus();
+        }
+
+        // Arrancar
+        init();
+    })();
+</script>
+</body>
+</html>
